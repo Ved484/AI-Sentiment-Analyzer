@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentiment Analyzer</title>
+    <!-- Link to Google Fonts - Inter for clean typography -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Basic CSS for a clean, modern look */
+      body {
+        font-family: "Inter", sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background-color: #f0f2f5; /* Light background */
+        color: #333;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .container {
+        background-color: #ffffff;
+        padding: 40px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        width: 100%;
+        max-width: 600px;
+        border: 1px solid #e0e0e0;
+      }
+      h1 {
+        color: #2c3e50;
+        margin-bottom: 30px;
+        font-size: 2.5em;
+        font-weight: 700;
+      }
+      textarea {
+        width: calc(100% - 20px); /* Adjust for padding */
+        padding: 15px;
+        margin-bottom: 20px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 1.1em;
+        font-family: "Inter", sans-serif;
+        resize: vertical; /* Allow vertical resizing */
+        min-height: 120px;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+      button {
+        background-color: #4a90e2; /* Primary blue */
+        color: white;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.1em;
+        cursor: pointer;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+        font-weight: 600;
+      }
+      button:hover {
+        background-color: #3a7bd5;
+        transform: translateY(-2px);
+      }
+      button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+      }
+      .result-box {
+        margin-top: 30px;
+        padding: 25px;
+        border-radius: 8px;
+        background-color: #f9f9f9;
+        border: 1px solid #e0e0e0;
+        text-align: left;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+        min-height: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .result-box p {
+        margin: 5px 0;
+        font-size: 1.1em;
+      }
+      .result-box strong {
+        color: #2c3e50;
+      }
+      .sentiment-positive {
+        color: #28a745;
+        font-weight: 700;
+      } /* Green */
+      .sentiment-negative {
+        color: #dc3545;
+        font-weight: 700;
+      } /* Red */
+      .sentiment-neutral {
+        color: #ffc107;
+        font-weight: 700;
+      } /* Yellow/Orange */
+      .loading-message {
+        color: #4a90e2;
+        font-weight: 600;
+        margin-top: 15px;
+      }
+      .error-message {
+        color: #dc3545;
+        font-weight: 600;
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>AI-Powered Sentiment Analyzer</h1>
+      <textarea
+        id="inputText"
+        placeholder="Enter text here to analyze its sentiment..."
+      ></textarea>
+      <button id="analyzeButton">Analyze Sentiment</button>
+      <p id="loadingMessage" class="loading-message" style="display: none">
+        Analyzing...
+      </p>
+      <p id="errorMessage" class="error-message" style="display: none"></p>
+      <div class="result-box" id="resultBox">
+        <p><strong>Sentiment:</strong> <span id="sentimentResult"></span></p>
+        <p><strong>Score:</strong> <span id="scoreResult"></span></p>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const inputText = document.getElementById("inputText");
+        const analyzeButton = document.getElementById("analyzeButton");
+        const loadingMessage = document.getElementById("loadingMessage");
+        const errorMessage = document.getElementById("errorMessage");
+        const sentimentResult = document.getElementById("sentimentResult");
+        const scoreResult = document.getElementById("scoreResult");
+        const resultBox = document.getElementById("resultBox");
+
+        analyzeButton.addEventListener("click", async () => {
+          const text = inputText.value.trim();
+          if (!text) {
+            errorMessage.textContent = "Please enter some text to analyze.";
+            errorMessage.style.display = "block";
+            sentimentResult.textContent = "";
+            scoreResult.textContent = "";
+            resultBox.style.backgroundColor = "#f9f9f9"; // Reset background
+            return;
+          }
+
+          loadingMessage.style.display = "block";
+          errorMessage.style.display = "none";
+          analyzeButton.disabled = true; // Disable button during analysis
+          sentimentResult.textContent = "";
+          scoreResult.textContent = "";
+          resultBox.style.backgroundColor = "#e6f2ff"; // Light blue for analyzing state
+
+          try {
+            const response = await fetch("/analyze", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ text: text }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              sentimentResult.textContent = data.sentiment;
+              scoreResult.textContent = `${data.score}%`;
+
+              // Apply color based on sentiment
+              sentimentResult.className = ""; // Clear previous classes
+              if (data.sentiment === "POSITIVE") {
+                sentimentResult.classList.add("sentiment-positive");
+                resultBox.style.backgroundColor = "#e6ffe6"; // Light green for positive
+              } else if (data.sentiment === "NEGATIVE") {
+                sentimentResult.classList.add("sentiment-negative");
+                resultBox.style.backgroundColor = "#ffe6e6"; // Light red for negative
+              } else {
+                // NEUTRAL
+                sentimentResult.classList.add("sentiment-neutral");
+                resultBox.style.backgroundColor = "#fffbe6"; // Light yellow for neutral
+              }
+            } else {
+              errorMessage.textContent =
+                data.error || "An unknown error occurred.";
+              errorMessage.style.display = "block";
+              resultBox.style.backgroundColor = "#f9f9f9"; // Reset background
+            }
+          } catch (error) {
+            console.error("Fetch error:", error);
+            errorMessage.textContent =
+              "Could not connect to the server. Please ensure the backend is running.";
+            errorMessage.style.display = "block";
+            resultBox.style.backgroundColor = "#f9f9f9"; // Reset background
+          } finally {
+            loadingMessage.style.display = "none";
+            analyzeButton.disabled = false; // Re-enable button
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
